@@ -146,26 +146,26 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
 {
 /* =====================================================================
    НАЛАШТУВАННЯ: тут міняєш стилі й плейлисти.
-   playlist  - ID плейлиста YouTube: частина посилання після "list="
-               (https://www.youtube.com/playlist?list=PLxxxx  ->  "PLxxxx").
-               Плейлист має бути публічним або доступним за посиланням,
-               а відео мають дозволяти вбудовування на інших сайтах.
-   avgMin    - середня довжина треку в хвилинах. Потрібна, щоб усі слухачі
-               потрапляли приблизно на один і той самий трек
-               (для плейлиста з годинних міксів став 60).
-   Посилання з music.youtube.com теж підходить: береш той самий list=...
+   playlist  - ID плейлиста: частина посилання після "list="
+               (music.youtube.com/playlist?list=PLxxxx  ->  "PLxxxx").
+   tracks    - файл з повним списком треків (робиться командою
+               tools/fetch_playlist.py, див. README). З ним грає ВЕСЬ
+               плейлист з точною синхронізацією слухачів. Без нього
+               вбудований плеєр YouTube бере лише перші 200 відео.
+   avgMin    - середня довжина треку в хвилинах; потрібна тільки
+               без файлу tracks, для приблизної синхронізації.
    ===================================================================== */
 const TZ = 'Europe/Kyiv';
 /* грає в усі дні, для яких свій плейлист ще не вказано */
-const DEFAULT_PLAYLIST = 'PLygcn2oq948hOZFN0CxOlTnyIB9jbnNRI';
+const DEFAULT = { playlist:'PLygcn2oq948hOZFN0CxOlTnyIB9jbnNRI', tracks:'playlists/at-work.json', avgMin:4 };
 const WEEK = [
-  { day:'Понеділок', style:'Deep House',      desc:'Теплий грув, щоб м’яко увійти в тиждень', color:'#4fb3a9', playlist:'', avgMin:6 },
-  { day:'Вівторок',  style:'Techno',          desc:'Рівна бочка, темні синтезатори',           color:'#8a9bff', playlist:'', avgMin:7 },
-  { day:'Середа',    style:'Drum & Bass',     desc:'174 BPM і жирний бас',                     color:'#ffb347', playlist:'', avgMin:5 },
-  { day:'Четвер',    style:'Minimal / Tech House', desc:'Мінімум деталей, максимум грува',     color:'#c6e86b', playlist:'', avgMin:7 },
-  { day:'П’ятниця',  style:'House',           desc:'Класичний хаус на розігрів перед вихідними', color:'#ff7a59', playlist:'', avgMin:6 },
-  { day:'Субота',    style:'Peak-time Techno',desc:'Головна ніч тижня',                        color:'#ff4f8b', playlist:'', avgMin:7 },
-  { day:'Неділя',    style:'Ambient / Downtempo', desc:'Повільно, глибоко, без поспіху',       color:'#9fd3ff', playlist:'', avgMin:8 },
+  { day:'Понеділок', style:'Deep House',      desc:'Теплий грув, щоб м’яко увійти в тиждень', color:'#4fb3a9' },
+  { day:'Вівторок',  style:'Techno',          desc:'Рівна бочка, темні синтезатори',           color:'#8a9bff' },
+  { day:'Середа',    style:'Drum & Bass',     desc:'174 BPM і жирний бас',                     color:'#ffb347' },
+  { day:'Четвер',    style:'Minimal / Tech House', desc:'Мінімум деталей, максимум грува',     color:'#c6e86b' },
+  { day:'П’ятниця',  style:'House',           desc:'Класичний хаус на розігрів перед вихідними', color:'#ff7a59' },
+  { day:'Субота',    style:'Peak-time Techno',desc:'Головна ніч тижня',                        color:'#ff4f8b' },
+  { day:'Неділя',    style:'Ambient / Downtempo', desc:'Повільно, глибоко, без поспіху',       color:'#9fd3ff' },
 ];
 
 const $ = id => document.getElementById(id);
@@ -182,7 +182,7 @@ function kyivNow(){
 
 let today = kyivNow().day;
 $('label').innerHTML = document.querySelector('header svg').outerHTML;
-const listFor = d => WEEK[d].playlist || DEFAULT_PLAYLIST;
+const srcFor = d => WEEK[d].playlist ? WEEK[d] : DEFAULT;
 
 function renderWeek(){
   const t = WEEK[today];
@@ -198,7 +198,10 @@ function renderWeek(){
 renderWeek();
 
 /* ---------- YouTube-плеєр ---------- */
-let player = null, ready = false, playing = false, synced = false, pendingSeek = null, loadedDay = null;
+let player = null, ready = false, playing = false, loadedDay = null;
+let queue = null, qi = 0;                       // режим «свій список треків»
+let synced = false, pendingSeek = null;         // режим «плейлист YouTube»
+const cache = {};
 
 const tag = document.createElement('script');
 tag.src = 'https://www.youtube.com/iframe_api';
@@ -210,31 +213,46 @@ window.onYouTubeIframeAPIReady = () => {
     events: {
       onReady: () => { ready = true; player.setVolume(+$('vol').value); },
       onStateChange: onState,
-      onError: () => { if (playing) player.nextVideo(); }  // відео не можна вбудувати або його видалено
+      onError: () => { if (playing) next(); }   // трек не можна вбудувати або його видалено
     }
   });
 };
 
+function showTitle(t){ $('now').innerHTML = t ? '<span>Зараз грає:</span> ' + esc(t) : ''; }
+
 function onState(e){
   const S = YT.PlayerState;
-  if (e.data === S.PLAYING){
-    const title = (player.getVideoData() || {}).title;
-    $('now').innerHTML = title ? '<span>Зараз грає:</span> ' + esc(title) : '';
-    if (!synced) syncToClock();
-    else if (pendingSeek !== null){ seekSafe(pendingSeek); pendingSeek = null; }
-  }
+  if (e.data === S.ENDED && playing && queue) next();
+  if (e.data !== S.PLAYING) return;
+  if (queue){ showTitle(queue[qi].title); return; }
+  showTitle((player.getVideoData() || {}).title);
+  if (!synced) syncPlaylist();
+  else if (pendingSeek !== null){ seekSafe(pendingSeek); pendingSeek = null; }
 }
 
-/* Псевдо-живий ефір: за годинником обчислюємо, який трек і з якої секунди
-   зараз «в ефірі», щоб усі слухачі чули приблизно одне й те саме. */
-function syncToClock(){
+function next(){
+  if (queue){ qi = (qi + 1) % queue.length; player.loadVideoById(queue[qi].id); }
+  else player.nextVideo();
+}
+
+/* Свій список: знаємо тривалість кожного треку, тому за годинником точно
+   рахуємо, який трек і з якої секунди зараз в ефірі. Ефір іде по колу
+   безперервно, тож за кілька днів звучить увесь плейлист. */
+function playQueue(){
+  const total = queue.reduce((s, t) => s + t.dur, 0);
+  let pos = Math.floor(Date.now() / 1000) % total;
+  qi = 0;
+  while (pos >= queue[qi].dur){ pos -= queue[qi].dur; qi++; }
+  player.loadVideoById({ videoId: queue[qi].id, startSeconds: pos });
+}
+
+/* Запасний режим без файлу tracks: приблизна синхронізація за avgMin. */
+function syncPlaylist(){
   const list = player.getPlaylist();
   if (!list || !list.length) return;
   synced = true;
-  const slot = WEEK[today].avgMin * 60;
-  const sec = kyivNow().sec;
-  const idx = Math.floor(sec / slot) % list.length;
-  const off = sec % slot;
+  const slot = (srcFor(today).avgMin || 5) * 60, sec = kyivNow().sec;
+  const idx = Math.floor(sec / slot) % list.length, off = sec % slot;
   if (idx !== player.getPlaylistIndex()){ pendingSeek = off; player.playVideoAt(idx); }
   else seekSafe(off);
 }
@@ -243,19 +261,37 @@ function seekSafe(off){
   if (d > 0) player.seekTo(Math.min(off, Math.max(0, d - 30)), true);
 }
 
-function start(){
-  const t = WEEK[today];
-  if (!listFor(today)){ $('msg').textContent = 'Для «' + t.style + '» ще не вказано плейлист: додай його в налаштуваннях.'; return; }
+async function loadTracks(url){
+  if (!url) return null;
+  if (!(url in cache)){
+    try {
+      const r = await fetch(url);
+      const j = r.ok ? await r.json() : null;
+      cache[url] = j && j.tracks && j.tracks.length ? j.tracks.filter(t => t.dur > 0) : null;
+    } catch { cache[url] = null; }
+  }
+  return cache[url];
+}
+
+async function start(){
+  const src = srcFor(today);
+  if (!src.playlist){ $('msg').textContent = 'Для «' + WEEK[today].style + '» ще не вказано плейлист.'; return; }
   if (!ready){ $('msg').textContent = 'Плеєр ще завантажується, спробуй за секунду.'; return; }
   $('msg').textContent = '';
-  synced = false; pendingSeek = null; loadedDay = today;
-  player.loadPlaylist({ list:listFor(today), listType:'playlist', index:0 });
-  player.setLoop(true);
   setPlaying(true);
+  loadedDay = today;
+  queue = await loadTracks(src.tracks);
+  if (!playing) return;                          // натиснули стоп, поки вантажився список
+  if (queue) playQueue();
+  else {
+    synced = false; pendingSeek = null;
+    player.loadPlaylist({ list:src.playlist, listType:'playlist', index:0 });
+    player.setLoop(true);
+  }
 }
 function stop(){
   if (player && ready) player.stopVideo();
-  $('now').textContent = '';
+  showTitle('');
   setPlaying(false);
 }
 function setPlaying(on){
@@ -272,7 +308,7 @@ $('vol').addEventListener('input', e => { if (ready) player.setVolume(+e.target.
 /* опівночі перемикаємо стиль і, якщо ефір іде, плейлист */
 setInterval(() => {
   const d = kyivNow().day;
-  if (d !== today){ today = d; renderWeek(); if (playing && loadedDay !== d) start(); }
+  if (d !== today){ today = d; renderWeek(); if (playing && loadedDay !== d && srcFor(d) !== srcFor(loadedDay)) start(); }
 }, 30000);
 }
 </script>
