@@ -199,7 +199,7 @@ renderWeek();
 
 /* ---------- YouTube-плеєр ---------- */
 let player = null, ready = false, playing = false, loadedDay = null;
-let queue = null, qi = 0;                       // режим «свій список треків»
+let base = null, queue = null, qi = 0, cycle = 0; // режим «свій список треків»
 let synced = false, pendingSeek = null;         // режим «плейлист YouTube»
 const cache = {};
 
@@ -231,16 +231,35 @@ function onState(e){
 }
 
 function next(){
-  if (queue){ qi = (qi + 1) % queue.length; player.loadVideoById(queue[qi].id); }
+  if (queue){
+    if (++qi >= queue.length){ cycle++; queue = shuffled(base, cycle); qi = 0; }  // нове коло: новий порядок
+    player.loadVideoById(queue[qi].id);
+  }
   else player.nextVideo();
+}
+
+/* Перемішування однакове для всіх слухачів: генератор випадкових чисел
+   з однаковим «зерном» (номер кола ефіру) дає той самий порядок у кожному
+   браузері. Тож треки звучать вперемішку, а всі чують одне й те саме. */
+function rng(seed){
+  return () => { seed = seed + 0x6D2B79F5 | 0; let t = Math.imul(seed ^ seed >>> 15, 1 | seed);
+    t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+}
+function shuffled(arr, seed){
+  const a = arr.slice(), r = rng(seed);
+  for (let i = a.length - 1; i > 0; i--){ const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; }
+  return a;
 }
 
 /* Свій список: знаємо тривалість кожного треку, тому за годинником точно
    рахуємо, який трек і з якої секунди зараз в ефірі. Ефір іде по колу
    безперервно, тож за кілька днів звучить увесь плейлист. */
 function playQueue(){
-  const total = queue.reduce((s, t) => s + t.dur, 0);
-  let pos = Math.floor(Date.now() / 1000) % total;
+  const total = base.reduce((s, t) => s + t.dur, 0);
+  const now = Math.floor(Date.now() / 1000);
+  cycle = Math.floor(now / total);
+  queue = shuffled(base, cycle);
+  let pos = now % total;
   qi = 0;
   while (pos >= queue[qi].dur){ pos -= queue[qi].dur; qi++; }
   player.loadVideoById({ videoId: queue[qi].id, startSeconds: pos });
@@ -251,8 +270,9 @@ function syncPlaylist(){
   const list = player.getPlaylist();
   if (!list || !list.length) return;
   synced = true;
-  const slot = (srcFor(today).avgMin || 5) * 60, sec = kyivNow().sec;
-  const idx = Math.floor(sec / slot) % list.length, off = sec % slot;
+  const slot = (srcFor(today).avgMin || 5) * 60, now = Math.floor(Date.now() / 1000);
+  const n = Math.floor(now / slot);
+  const idx = Math.floor(rng(n)() * list.length), off = now % slot;  // випадковий, але однаковий для всіх
   if (idx !== player.getPlaylistIndex()){ pendingSeek = off; player.playVideoAt(idx); }
   else seekSafe(off);
 }
@@ -280,9 +300,10 @@ async function start(){
   $('msg').textContent = '';
   setPlaying(true);
   loadedDay = today;
-  queue = await loadTracks(src.tracks);
+  base = await loadTracks(src.tracks);
+  queue = null;
   if (!playing) return;                          // натиснули стоп, поки вантажився список
-  if (queue) playQueue();
+  if (base) playQueue();
   else {
     synced = false; pendingSeek = null;
     player.loadPlaylist({ list:src.playlist, listType:'playlist', index:0 });
