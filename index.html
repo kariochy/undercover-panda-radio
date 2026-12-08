@@ -38,17 +38,29 @@ header svg{width:56px;height:56px;flex:none}
 .today-style{font:800 clamp(32px,6vw,52px)/1.05 Unbounded,sans-serif;margin:0 0 6px;text-wrap:balance}
 .today-desc{color:var(--mute);margin:0 0 26px;max-width:46ch}
 
-.screen{width:min(100%,480px);aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#07140f;
-  border:1px solid var(--line);box-shadow:0 30px 60px -30px #000;position:relative}
-.screen iframe,#yt{position:absolute;inset:0;width:100%;height:100%;border:0}
-.screen .idle{position:absolute;inset:0;z-index:1;background:#07140f;display:grid;place-items:center;color:var(--mute);font-size:14px;padding:16px}
+/* прихований YouTube-плеєр: звук є, відео не видно */
+.yt-hide{position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1;overflow:hidden}
+.yt-hide iframe,#yt{width:200px;height:200px;border:0}
 
-.controls{display:flex;align-items:center;gap:22px;margin-top:-38px;position:relative;z-index:2}
+/* платівка з пандою, кнопка старт/стоп у центрі */
+.disc{width:min(78vw,300px);aspect-ratio:1;border-radius:50%;position:relative;display:grid;place-items:center;
+  background:repeating-radial-gradient(circle,#0a0a0a 0 2px,#161616 2px 4px);
+  box-shadow:0 30px 60px -24px #000,inset 0 0 0 6px #0a0a0a,inset 0 0 40px #0008}
+.disc::before{content:"";position:absolute;inset:0;border-radius:50%;
+  background:conic-gradient(from 30deg,#ffffff00 0 10%,#ffffff14 14%,#ffffff00 20% 60%,#ffffff10 64%,#ffffff00 70%)}
+.label{width:42%;aspect-ratio:1;border-radius:50%;background:var(--acc);display:grid;place-items:center}
+.label svg{width:78%;height:78%}
+.spin{position:absolute;inset:0;border-radius:50%;display:grid;place-items:center}
+.playing .spin{animation:spin 3.2s linear infinite}
+.disc .big{position:absolute;z-index:2;width:64px;height:64px;background:#0b0b0bcc;color:var(--ink);box-shadow:0 0 0 2px var(--acc);animation:none;opacity:0;transition:opacity .2s,transform .15s}
+.disc:hover .big,.disc:focus-within .big,.stage:not(.playing) .disc .big{opacity:1}
+
+.controls{display:flex;align-items:center;gap:22px;margin-top:22px}
 .big{width:96px;height:96px;border-radius:50%;border:0;cursor:pointer;background:var(--acc);color:#2a0614;
   display:grid;place-items:center;box-shadow:0 14px 30px -10px var(--acc),inset 0 -6px 0 #0002;transition:transform .15s}
 .big:hover{transform:scale(1.04)}.big:active{transform:scale(.97)}
 .big:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-offset:4px}
-.big svg{width:38px;height:38px}
+.big svg{width:28px;height:28px}
 .playing .big{animation:breathe 2.4s ease-in-out infinite}
 .vol{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}
 .vol input{accent-color:var(--acc);width:110px;height:44px}
@@ -77,9 +89,10 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
   .day .tag{grid-row:1;grid-column:2}
   .controls{flex-direction:column;gap:6px}
 }
+@keyframes spin{to{transform:rotate(360deg)}}
 @keyframes pulse{70%{box-shadow:0 0 0 10px #ff4f8b00}100%{box-shadow:0 0 0 0 #ff4f8b00}}
 @keyframes breathe{50%{box-shadow:0 14px 44px -6px var(--acc),inset 0 -6px 0 #0002}}
-@media(prefers-reduced-motion:reduce){.playing .dot,.playing .big{animation:none}}
+@media(prefers-reduced-motion:reduce){.playing .dot,.playing .big,.playing .spin{animation:none}}
 </style>
 </head>
 <body>
@@ -104,15 +117,15 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
       <h1 class="today-style" id="todayStyle">…</h1>
       <p class="today-desc" id="todayDesc"></p>
 
-      <div class="screen">
-        <div class="idle" id="idle">Натисни ▶, щоб приєднатися до ефіру</div>
-        <div id="yt"></div>
-      </div>
-
-      <div class="controls">
+      <div class="disc">
+        <div class="spin"><div class="label" id="label"></div></div>
         <button class="big" id="toggle" aria-label="Старт">
           <svg id="icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
         </button>
+      </div>
+      <div class="yt-hide" aria-hidden="true"><div id="yt"></div></div>
+
+      <div class="controls">
         <label class="vol">Гучність <input id="vol" type="range" min="0" max="100" value="80"></label>
       </div>
       <div class="now" id="now"></div>
@@ -126,7 +139,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
     </section>
   </main>
 
-  <footer>© Undercover Panda Radio · Музика відтворюється через YouTube</footer>
+  <footer>© Undercover Panda Radio · Музика відтворюється через YouTube Music</footer>
 </div>
 
 <script>
@@ -140,8 +153,11 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
    avgMin    - середня довжина треку в хвилинах. Потрібна, щоб усі слухачі
                потрапляли приблизно на один і той самий трек
                (для плейлиста з годинних міксів став 60).
+   Посилання з music.youtube.com теж підходить: береш той самий list=...
    ===================================================================== */
 const TZ = 'Europe/Kyiv';
+/* грає в усі дні, для яких свій плейлист ще не вказано */
+const DEFAULT_PLAYLIST = 'PLygcn2oq948hOZFN0CxOlTnyIB9jbnNRI';
 const WEEK = [
   { day:'Понеділок', style:'Deep House',      desc:'Теплий грув, щоб м’яко увійти в тиждень', color:'#4fb3a9', playlist:'', avgMin:6 },
   { day:'Вівторок',  style:'Techno',          desc:'Рівна бочка, темні синтезатори',           color:'#8a9bff', playlist:'', avgMin:7 },
@@ -165,6 +181,8 @@ function kyivNow(){
 }
 
 let today = kyivNow().day;
+$('label').innerHTML = document.querySelector('header svg').outerHTML;
+const listFor = d => WEEK[d].playlist || DEFAULT_PLAYLIST;
 
 function renderWeek(){
   const t = WEEK[today];
@@ -200,7 +218,6 @@ window.onYouTubeIframeAPIReady = () => {
 function onState(e){
   const S = YT.PlayerState;
   if (e.data === S.PLAYING){
-    $('idle').style.display = 'none';
     const title = (player.getVideoData() || {}).title;
     $('now').innerHTML = title ? '<span>Зараз грає:</span> ' + esc(title) : '';
     if (!synced) syncToClock();
@@ -228,18 +245,17 @@ function seekSafe(off){
 
 function start(){
   const t = WEEK[today];
-  if (!t.playlist){ $('msg').textContent = 'Для «' + t.style + '» ще не вказано плейлист: додай його в налаштуваннях.'; return; }
+  if (!listFor(today)){ $('msg').textContent = 'Для «' + t.style + '» ще не вказано плейлист: додай його в налаштуваннях.'; return; }
   if (!ready){ $('msg').textContent = 'Плеєр ще завантажується, спробуй за секунду.'; return; }
   $('msg').textContent = '';
   synced = false; pendingSeek = null; loadedDay = today;
-  player.loadPlaylist({ list:t.playlist, listType:'playlist', index:0 });
+  player.loadPlaylist({ list:listFor(today), listType:'playlist', index:0 });
   player.setLoop(true);
   setPlaying(true);
 }
 function stop(){
   if (player && ready) player.stopVideo();
   $('now').textContent = '';
-  $('idle').style.display = '';
   setPlaying(false);
 }
 function setPlaying(on){
