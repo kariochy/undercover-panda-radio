@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Undercover Panda Radio</title>
+<meta name="description" content="Undercover Panda Radio — цілодобове радіо електронної музики. Кожен день тижня свій стиль.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Unbounded:wght@500;800&family=Manrope:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE   нічний клуб, впевнено й коротко
+   IDEA    маленька студія, захована в бамбуку: панда в окулярах тримає ефір
+   PICTURE плеєр у центрі: відео-вікно + велика кругла кнопка, що «дихає» під час ефіру
+   COLOUR  глибокий бамбуковий зелений, кремовий білий панди, рожевий як акцент
+   TYPE    Unbounded для назви, Manrope для тексту; LAYOUT: одна колонка, плеєр, потім тиждень */
+:root{
+  --bg:#0c1f19; --bg2:#12302626; --panel:#133027; --line:#24493c;
+  --ink:#f3efe6; --mute:#a9bdb3; --acc:#ff4f8b; --acc2:#ffd3e2;
+}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;
+  background-image:radial-gradient(1200px 600px at 50% -10%,#1d4a3b 0%,transparent 70%)}
+a{color:var(--acc2)}
+.wrap{max-width:960px;margin:0 auto;padding:0 max(5vw,16px)}
+
+header{padding:28px 0 8px;display:flex;align-items:center;gap:14px}
+header svg{width:56px;height:56px;flex:none}
+.brand{font:800 clamp(20px,3.4vw,28px)/1.05 Unbounded,sans-serif;letter-spacing:-.01em}
+.brand small{display:block;font:500 13px/1.4 Manrope,sans-serif;color:var(--mute);letter-spacing:0;margin-top:4px}
+
+/* ---- плеєр ---- */
+.stage{display:grid;justify-items:center;text-align:center;padding:clamp(24px,5vw,56px) 0 clamp(32px,5vw,64px)}
+.onair{display:inline-flex;align-items:center;gap:8px;font-weight:700;font-size:14px;color:var(--mute);margin-bottom:14px}
+.dot{width:10px;height:10px;border-radius:50%;background:#4d6b60}
+.playing .dot{background:var(--acc);box-shadow:0 0 0 0 var(--acc);animation:pulse 1.6s infinite}
+.today-style{font:800 clamp(32px,6vw,52px)/1.05 Unbounded,sans-serif;margin:0 0 6px;text-wrap:balance}
+.today-desc{color:var(--mute);margin:0 0 26px;max-width:46ch}
+
+.screen{width:min(100%,480px);aspect-ratio:16/9;border-radius:18px;overflow:hidden;background:#07140f;
+  border:1px solid var(--line);box-shadow:0 30px 60px -30px #000;position:relative}
+.screen iframe,#yt{position:absolute;inset:0;width:100%;height:100%;border:0}
+.screen .idle{position:absolute;inset:0;z-index:1;background:#07140f;display:grid;place-items:center;color:var(--mute);font-size:14px;padding:16px}
+
+.controls{display:flex;align-items:center;gap:22px;margin-top:-38px;position:relative;z-index:2}
+.big{width:96px;height:96px;border-radius:50%;border:0;cursor:pointer;background:var(--acc);color:#2a0614;
+  display:grid;place-items:center;box-shadow:0 14px 30px -10px var(--acc),inset 0 -6px 0 #0002;transition:transform .15s}
+.big:hover{transform:scale(1.04)}.big:active{transform:scale(.97)}
+.big:focus-visible,input:focus-visible{outline:3px solid var(--acc2);outline-offset:4px}
+.big svg{width:38px;height:38px}
+.playing .big{animation:breathe 2.4s ease-in-out infinite}
+.vol{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}
+.vol input{accent-color:var(--acc);width:110px;height:44px}
+.now{margin-top:18px;font-weight:600;min-height:1.5em;max-width:40ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.now span{color:var(--mute);font-weight:400}
+.msg{color:var(--acc2);font-size:14px;min-height:1.4em;margin-top:6px}
+
+/* ---- розклад ---- */
+.week{padding:0 0 48px}
+.week h2{font:800 clamp(22px,3vw,30px)/1.1 Unbounded,sans-serif;margin:0 0 6px}
+.week p.sub{color:var(--mute);margin:0 0 20px}
+.days{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.day{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;align-items:center;gap:16px;
+  padding:16px 18px;border-radius:14px;background:var(--panel);border:1px solid transparent}
+.day b{font:500 15px Unbounded,sans-serif}
+.day .st{font-weight:700;font-size:17px}
+.day .ds{display:block;color:var(--mute);font-size:14px;font-weight:400}
+.day .bar{width:6px;align-self:stretch;border-radius:3px;background:var(--c)}
+.day.is-today{border-color:var(--acc);background:linear-gradient(90deg,#ff4f8b22,var(--panel) 60%)}
+.tag{font-size:12px;font-weight:700;background:var(--acc);color:#2a0614;padding:3px 9px;border-radius:99px;white-space:nowrap}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);font-size:13px}
+
+@media(max-width:600px){
+  .day{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
+  .day b{grid-column:1}.day .st{grid-column:1}.day .bar{display:none}
+  .day .tag{grid-row:1;grid-column:2}
+  .controls{flex-direction:column;gap:6px}
+}
+@keyframes pulse{70%{box-shadow:0 0 0 10px #ff4f8b00}100%{box-shadow:0 0 0 0 #ff4f8b00}}
+@keyframes breathe{50%{box-shadow:0 14px 44px -6px var(--acc),inset 0 -6px 0 #0002}}
+@media(prefers-reduced-motion:reduce){.playing .dot,.playing .big{animation:none}}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <!-- панда під прикриттям -->
+    <svg viewBox="0 0 64 64" aria-hidden="true">
+      <circle cx="15" cy="14" r="9" fill="#111"/><circle cx="49" cy="14" r="9" fill="#111"/>
+      <ellipse cx="32" cy="35" rx="24" ry="22" fill="#f3efe6"/>
+      <path d="M10 30h44v3c0 6-5 9-10 9s-8-3-9-7h-6c-1 4-4 7-9 7s-10-3-10-9z" fill="#111"/>
+      <path d="M14 33c2-1 5-1 6 1" stroke="#ff4f8b" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <path d="M40 33c2-1 5-1 6 1" stroke="#ff4f8b" stroke-width="2" fill="none" stroke-linecap="round"/>
+      <ellipse cx="32" cy="46" rx="4" ry="3" fill="#111"/>
+      <path d="M28 51q4 3 8 0" stroke="#111" stroke-width="2" fill="none" stroke-linecap="round"/>
+    </svg>
+    <div class="brand">Undercover Panda Radio<small>Електронна музика 24/7 · кожен день свій стиль</small></div>
+  </header>
+
+  <main>
+    <section class="stage" id="stage">
+      <div class="onair"><span class="dot"></span><span id="onairText">Ефір на паузі</span></div>
+      <h1 class="today-style" id="todayStyle">…</h1>
+      <p class="today-desc" id="todayDesc"></p>
+
+      <div class="screen">
+        <div class="idle" id="idle">Натисни ▶, щоб приєднатися до ефіру</div>
+        <div id="yt"></div>
+      </div>
+
+      <div class="controls">
+        <button class="big" id="toggle" aria-label="Старт">
+          <svg id="icon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <label class="vol">Гучність <input id="vol" type="range" min="0" max="100" value="80"></label>
+      </div>
+      <div class="now" id="now"></div>
+      <div class="msg" id="msg" role="status"></div>
+    </section>
+
+    <section class="week" aria-labelledby="wk">
+      <h2 id="wk">Розклад на тиждень</h2>
+      <p class="sub">Стиль змінюється опівночі за київським часом.</p>
+      <ul class="days" id="days"></ul>
+    </section>
+  </main>
+
+  <footer>© Undercover Panda Radio · Музика відтворюється через YouTube</footer>
+</div>
+
+<script>
+{
+/* =====================================================================
+   НАЛАШТУВАННЯ: тут міняєш стилі й плейлисти.
+   playlist  - ID плейлиста YouTube: частина посилання після "list="
+               (https://www.youtube.com/playlist?list=PLxxxx  ->  "PLxxxx").
+               Плейлист має бути публічним або доступним за посиланням,
+               а відео мають дозволяти вбудовування на інших сайтах.
+   avgMin    - середня довжина треку в хвилинах. Потрібна, щоб усі слухачі
+               потрапляли приблизно на один і той самий трек
+               (для плейлиста з годинних міксів став 60).
+   ===================================================================== */
+const TZ = 'Europe/Kyiv';
+const WEEK = [
+  { day:'Понеділок', style:'Deep House',      desc:'Теплий грув, щоб м’яко увійти в тиждень', color:'#4fb3a9', playlist:'', avgMin:6 },
+  { day:'Вівторок',  style:'Techno',          desc:'Рівна бочка, темні синтезатори',           color:'#8a9bff', playlist:'', avgMin:7 },
+  { day:'Середа',    style:'Drum & Bass',     desc:'174 BPM і жирний бас',                     color:'#ffb347', playlist:'', avgMin:5 },
+  { day:'Четвер',    style:'Minimal / Tech House', desc:'Мінімум деталей, максимум грува',     color:'#c6e86b', playlist:'', avgMin:7 },
+  { day:'П’ятниця',  style:'House',           desc:'Класичний хаус на розігрів перед вихідними', color:'#ff7a59', playlist:'', avgMin:6 },
+  { day:'Субота',    style:'Peak-time Techno',desc:'Головна ніч тижня',                        color:'#ff4f8b', playlist:'', avgMin:7 },
+  { day:'Неділя',    style:'Ambient / Downtempo', desc:'Повільно, глибоко, без поспіху',       color:'#9fd3ff', playlist:'', avgMin:8 },
+];
+
+const $ = id => document.getElementById(id);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+/* поточний день тижня (0 = понеділок) і секунди від початку доби за Києвом */
+function kyivNow(){
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:TZ,weekday:'short',
+    hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date())
+    .map(p => [p.type, p.value]));
+  const idx = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(parts.weekday);
+  return { day: idx, sec: (+parts.hour)*3600 + (+parts.minute)*60 + (+parts.second) };
+}
+
+let today = kyivNow().day;
+
+function renderWeek(){
+  const t = WEEK[today];
+  $('todayStyle').textContent = t.style;
+  $('todayDesc').textContent = 'Сьогодні, ' + t.day.toLowerCase() + ': ' + t.desc.toLowerCase();
+  $('days').innerHTML = WEEK.map((d,i) => `
+    <li class="day${i===today?' is-today':''}" style="--c:${esc(d.color)}">
+      <b>${esc(d.day)}</b>
+      <span class="st">${esc(d.style)}<span class="ds">${esc(d.desc)}</span></span>
+      ${i===today ? '<span class="tag">Зараз в ефірі</span>' : '<span class="bar"></span>'}
+    </li>`).join('');
+}
+renderWeek();
+
+/* ---------- YouTube-плеєр ---------- */
+let player = null, ready = false, playing = false, synced = false, pendingSeek = null, loadedDay = null;
+
+const tag = document.createElement('script');
+tag.src = 'https://www.youtube.com/iframe_api';
+document.head.appendChild(tag);
+
+window.onYouTubeIframeAPIReady = () => {
+  player = new YT.Player('yt', {
+    playerVars: { controls:0, disablekb:1, rel:0, playsinline:1, modestbranding:1, iv_load_policy:3 },
+    events: {
+      onReady: () => { ready = true; player.setVolume(+$('vol').value); },
+      onStateChange: onState,
+      onError: () => { if (playing) player.nextVideo(); }  // відео не можна вбудувати або його видалено
+    }
+  });
+};
+
+function onState(e){
+  const S = YT.PlayerState;
+  if (e.data === S.PLAYING){
+    $('idle').style.display = 'none';
+    const title = (player.getVideoData() || {}).title;
+    $('now').innerHTML = title ? '<span>Зараз грає:</span> ' + esc(title) : '';
+    if (!synced) syncToClock();
+    else if (pendingSeek !== null){ seekSafe(pendingSeek); pendingSeek = null; }
+  }
+}
+
+/* Псевдо-живий ефір: за годинником обчислюємо, який трек і з якої секунди
+   зараз «в ефірі», щоб усі слухачі чули приблизно одне й те саме. */
+function syncToClock(){
+  const list = player.getPlaylist();
+  if (!list || !list.length) return;
+  synced = true;
+  const slot = WEEK[today].avgMin * 60;
+  const sec = kyivNow().sec;
+  const idx = Math.floor(sec / slot) % list.length;
+  const off = sec % slot;
+  if (idx !== player.getPlaylistIndex()){ pendingSeek = off; player.playVideoAt(idx); }
+  else seekSafe(off);
+}
+function seekSafe(off){
+  const d = player.getDuration();
+  if (d > 0) player.seekTo(Math.min(off, Math.max(0, d - 30)), true);
+}
+
+function start(){
+  const t = WEEK[today];
+  if (!t.playlist){ $('msg').textContent = 'Для «' + t.style + '» ще не вказано плейлист: додай його в налаштуваннях.'; return; }
+  if (!ready){ $('msg').textContent = 'Плеєр ще завантажується, спробуй за секунду.'; return; }
+  $('msg').textContent = '';
+  synced = false; pendingSeek = null; loadedDay = today;
+  player.loadPlaylist({ list:t.playlist, listType:'playlist', index:0 });
+  player.setLoop(true);
+  setPlaying(true);
+}
+function stop(){
+  if (player && ready) player.stopVideo();
+  $('now').textContent = '';
+  $('idle').style.display = '';
+  setPlaying(false);
+}
+function setPlaying(on){
+  playing = on;
+  $('stage').classList.toggle('playing', on);
+  $('onairText').textContent = on ? 'В ефірі' : 'Ефір на паузі';
+  $('toggle').setAttribute('aria-label', on ? 'Стоп' : 'Старт');
+  $('icon').innerHTML = on ? '<rect x="6" y="6" width="12" height="12" rx="2"/>' : '<path d="M8 5v14l11-7z"/>';
+}
+
+$('toggle').addEventListener('click', () => playing ? stop() : start());
+$('vol').addEventListener('input', e => { if (ready) player.setVolume(+e.target.value); });
+
+/* опівночі перемикаємо стиль і, якщо ефір іде, плейлист */
+setInterval(() => {
+  const d = kyivNow().day;
+  if (d !== today){ today = d; renderWeek(); if (playing && loadedDay !== d) start(); }
+}, 30000);
+}
+</script>
+</body>
+</html>
