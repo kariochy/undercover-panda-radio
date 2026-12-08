@@ -328,19 +328,29 @@ async function start(){
     const st = player.getPlayerState(), n = (player.getPlaylist() || []).length;
     say('Звук не запустився. Натисни ■, а потім ▶ ще раз. Якщо не допоможе, перевір, чи браузер не блокує звук на цьому сайті. ' +
         '(Деталі: стан ' + st + ', треків ' + (queue ? queue.length : n) + ', помилок ' + errors + ')');
-  }, 10000);
+  }, 45000);
   base = src.tracks in cache ? cache[src.tracks] : await loadTracks(src.tracks);
   queue = null;
   if (!playing) return;                          // натиснули стоп, поки вантажився список
   if (base) playQueue();
-  else {
-    synced = false; pendingSeek = null;
-    player.loadPlaylist({ list:src.playlist, listType:'playlist', index:0 });
-    player.setLoop(true);
-  }
+  else loadList(src, 0);
+}
+
+/* Якщо перший трек плейлиста недоступний (наприклад, заблокований у країні),
+   вбудований плеєр не завантажує весь список. Тоді пробуємо почати з наступних. */
+let retry = null;
+function loadList(src, from){
+  synced = false; pendingSeek = null;
+  player.loadPlaylist({ list:src.playlist, listType:'playlist', index:from });
+  player.setLoop(true);
+  clearTimeout(retry);
+  retry = setTimeout(() => {
+    if (!playing || queue || (player.getPlaylist() || []).length) return;
+    if (from < 10){ say('Трек недоступний, пробую наступний…'); loadList(src, from + 1); }
+  }, 4000);
 }
 function stop(){
-  clearTimeout(watchdog);
+  clearTimeout(watchdog); clearTimeout(retry);
   if (player && ready) player.stopVideo();
   showTitle('');
   setPlaying(false);

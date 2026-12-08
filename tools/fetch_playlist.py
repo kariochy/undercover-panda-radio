@@ -5,12 +5,14 @@ YouTube Data API v3, потрібен API-ключ (див. README).
 
     YT_API_KEY=ключ python3 tools/fetch_playlist.py <ID або посилання> playlists/<назва>.json
 
-Пропускає треки, які не можна вбудовувати на сайти, приватні та видалені.
+Пропускає треки, які не можна вбудовувати на сайти, приватні, видалені
+та заблоковані в країні COUNTRY (за замовчуванням UA).
 """
 import json, os, re, sys, urllib.parse, urllib.request
 
 API = "https://www.googleapis.com/youtube/v3/"
 KEY = os.environ.get("YT_API_KEY", "")
+COUNTRY = os.environ.get("COUNTRY", "UA")  # треки, заблоковані в цій країні, пропускаються
 
 
 def call(method, **params):
@@ -51,6 +53,10 @@ def main():
         for vid in ids[i:i + 50]:
             v = by_id.get(vid)
             if not v or not v["status"].get("embeddable") or v["status"].get("privacyStatus") == "private":
+                skipped += 1
+                continue
+            rr = v["contentDetails"].get("regionRestriction", {})
+            if COUNTRY in rr.get("blocked", []) or ("allowed" in rr and COUNTRY not in rr["allowed"]):
                 skipped += 1
                 continue
             dur = seconds(v["contentDetails"].get("duration"))
