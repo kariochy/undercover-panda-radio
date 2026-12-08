@@ -201,7 +201,12 @@ renderWeek();
 let player = null, ready = false, playing = false, loadedDay = null;
 let base = null, queue = null, qi = 0, cycle = 0; // режим «свій список треків»
 let synced = false, pendingSeek = null;         // режим «плейлист YouTube»
+let errors = 0, watchdog = null;
 const cache = {};
+const ERR = { 2:'неправильний ID', 5:'помилка програвача', 100:'трек видалено або він приватний',
+              101:'власник заборонив відтворення на сайтах', 150:'власник заборонив відтворення на сайтах',
+              153:'сторінку відкрито не через сайт' };
+function say(t){ $('msg').textContent = t; }
 
 const tag = document.createElement('script');
 tag.src = 'https://www.youtube.com/iframe_api';
@@ -213,17 +218,27 @@ window.onYouTubeIframeAPIReady = () => {
     events: {
       onReady: () => { ready = true; player.setVolume(+$('vol').value); },
       onStateChange: onState,
-      onError: () => { if (playing) next(); }   // трек не можна вбудувати або його видалено
+      onError: onErr
     }
   });
 };
 
 function showTitle(t){ $('now').innerHTML = t ? '<span>Зараз грає:</span> ' + esc(t) : ''; }
 
+/* трек не грає: пропускаємо, а якщо підряд не грає багато, пояснюємо чому */
+function onErr(e){
+  if (!playing) return;
+  const why = ERR[e.data] || 'невідома помилка';
+  if (++errors >= 8){ stop(); say('YouTube не дає відтворити треки: ' + why + ' (код ' + e.data + ').'); return; }
+  say('Трек недоступний (' + why + '), вмикаю наступний…');
+  next();
+}
+
 function onState(e){
   const S = YT.PlayerState;
   if (e.data === S.ENDED && playing && queue) next();
   if (e.data !== S.PLAYING) return;
+  errors = 0; clearTimeout(watchdog); say('');
   if (queue){ showTitle(queue[qi].title); return; }
   showTitle((player.getVideoData() || {}).title);
   if (!synced) syncPlaylist();
@@ -293,14 +308,23 @@ async function loadTracks(url){
   return cache[url];
 }
 
+/* Список треків вантажимо заздалегідь: браузери (особливо Safari й iPhone)
+   вмикають звук лише одразу після натискання, без жодного очікування. */
 async function start(){
   const src = srcFor(today);
-  if (!src.playlist){ $('msg').textContent = 'Для «' + WEEK[today].style + '» ще не вказано плейлист.'; return; }
-  if (!ready){ $('msg').textContent = 'Плеєр ще завантажується, спробуй за секунду.'; return; }
-  $('msg').textContent = '';
+  if (!src.playlist){ say('Для «' + WEEK[today].style + '» ще не вказано плейлист.'); return; }
+  if (!ready){ say('Плеєр ще завантажується, спробуй за секунду.'); return; }
+  say('Підключаюсь до ефіру…');
   setPlaying(true);
-  loadedDay = today;
-  base = await loadTracks(src.tracks);
+  loadedDay = today; errors = 0;
+  clearTimeout(watchdog);
+  watchdog = setTimeout(() => {
+    if (!playing) return;
+    const st = player.getPlayerState(), n = (player.getPlaylist() || []).length;
+    say('Звук не запустився. Натисни ■, а потім ▶ ще раз. Якщо не допоможе, перевір, чи браузер не блокує звук на цьому сайті. ' +
+        '(Деталі: стан ' + st + ', треків ' + (queue ? queue.length : n) + ', помилок ' + errors + ')');
+  }, 10000);
+  base = src.tracks in cache ? cache[src.tracks] : await loadTracks(src.tracks);
   queue = null;
   if (!playing) return;                          // натиснули стоп, поки вантажився список
   if (base) playQueue();
@@ -311,6 +335,7 @@ async function start(){
   }
 }
 function stop(){
+  clearTimeout(watchdog);
   if (player && ready) player.stopVideo();
   showTitle('');
   setPlaying(false);
@@ -323,7 +348,8 @@ function setPlaying(on){
   $('icon').innerHTML = on ? '<rect x="6" y="6" width="12" height="12" rx="2"/>' : '<path d="M8 5v14l11-7z"/>';
 }
 
-$('toggle').addEventListener('click', () => playing ? stop() : start());
+$('toggle').addEventListener('click', () => { if (playing){ stop(); say(''); } else start(); });
+loadTracks(srcFor(today).tracks);
 $('vol').addEventListener('input', e => { if (ready) player.setVolume(+e.target.value); });
 
 /* опівночі перемикаємо стиль і, якщо ефір іде, плейлист */
