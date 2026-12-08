@@ -41,6 +41,9 @@ header svg{width:56px;height:56px;flex:none}
 /* прихований YouTube-плеєр: звук є, відео не видно */
 .yt-hide{position:fixed;left:0;bottom:0;width:200px;height:200px;opacity:0;pointer-events:none;z-index:-1;overflow:hidden}
 .yt-hide iframe,#yt{width:200px;height:200px;border:0}
+/* режим налагодження: адреса з #debug показує плеєр YouTube */
+.debug .yt-hide{position:static;opacity:1;pointer-events:auto;z-index:auto;width:320px;height:200px;margin:16px auto 0}
+.debug .yt-hide iframe,.debug #yt{width:320px;height:200px}
 
 /* платівка з пандою, кнопка старт/стоп у центрі */
 .disc{width:min(78vw,300px);aspect-ratio:1;border-radius:50%;position:relative;display:grid;place-items:center;
@@ -207,6 +210,8 @@ const ERR = { 2:'неправильний ID', 5:'помилка програв�
               101:'власник заборонив відтворення на сайтах', 150:'власник заборонив відтворення на сайтах',
               153:'сторінку відкрито не через сайт' };
 function say(t){ $('msg').textContent = t; }
+const debug = () => document.body.classList.toggle('debug', location.hash === '#debug');
+debug(); addEventListener('hashchange', debug);
 
 const tag = document.createElement('script');
 tag.src = 'https://www.youtube.com/iframe_api';
