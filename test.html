@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="uk">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Тест плеєра · Undercover Panda Radio</title>
+<style>
+body{margin:0;padding:20px;background:#0c1f19;color:#f3efe6;font:16px/1.5 system-ui,sans-serif}
+h1{font-size:22px;margin:0 0 4px}h2{font-size:17px;margin:28px 0 6px}
+p{color:#a9bdb3;margin:0 0 10px}
+.box{width:100%;max-width:480px;aspect-ratio:16/9;background:#000;border-radius:12px;overflow:hidden}
+.box iframe{width:100%;height:100%;border:0}
+input{width:100%;max-width:480px;font-size:16px;padding:12px;border-radius:10px;border:1px solid #24493c;background:#133027;color:#f3efe6;box-sizing:border-box}
+button{margin-top:8px;font-size:16px;padding:12px 18px;border:0;border-radius:10px;background:#ff4f8b;color:#2a0614;font-weight:700}
+a{color:#ffd3e2}
+</style>
+</head>
+<body>
+<h1>Тест плеєра YouTube</h1>
+<p>Натисни ▶ у кожному плеєрі й напиши, які грають.</p>
+
+<h2>1. Весь плейлист «At work»</h2>
+<div class="box"><iframe src="https://www.youtube.com/embed/videoseries?list=PLygcn2oq948hOZFN0CxOlTnyIB9jbnNRI&playsinline=1" allow="autoplay; encrypted-media" allowfullscreen></iframe></div>
+
+<h2>2. Один трек</h2>
+<p>У YouTube Music відкрий будь-який трек з плейлиста, натисни «Поділитися» → «Копіювати посилання» і встав сюди.</p>
+<input id="u" placeholder="https://music.youtube.com/watch?v=..." inputmode="url">
+<br><button id="go">Показати плеєр</button>
+<div class="box" id="one" style="margin-top:12px"></div>
+<p id="err" style="margin-top:8px"></p>
+
+<p style="margin-top:28px"><a href="./">← Назад до радіо</a></p>
+<script>
+document.getElementById('go').addEventListener('click', () => {
+  const v = document.getElementById('u').value;
+  const m = v.match(/(?:v=|youtu\.be\/|\/embed\/)([\w-]{11})/) || v.match(/^([\w-]{11})$/);
+  const err = document.getElementById('err'), one = document.getElementById('one');
+  if (!m){ err.textContent = 'Не бачу ID треку в цьому посиланні.'; return; }
+  err.textContent = 'ID треку: ' + m[1];
+  one.innerHTML = '<iframe src="https://www.youtube.com/embed/' + m[1] + '?playsinline=1" allow="autoplay; encrypted-media" allowfullscreen></iframe>';
+});
+</script>
+</body>
+</html>
