@@ -36,7 +36,41 @@ header svg{width:56px;height:56px;flex:none}
 .dot{width:10px;height:10px;border-radius:50%;background:#4d6b60}
 .playing .dot{background:var(--acc);box-shadow:0 0 0 0 var(--acc);animation:pulse 1.6s infinite}
 .today-style{font:800 clamp(32px,6vw,52px)/1.05 Unbounded,sans-serif;margin:0 0 6px;text-wrap:balance}
-.today-desc{color:var(--mute);margin:0 0 26px;max-width:46ch}
+.today-desc{color:var(--mute);margin:0 0 12px;max-width:46ch}
+.chip{display:inline-flex;align-items:center;gap:8px;padding:6px 14px 6px 10px;border-radius:99px;background:var(--panel);
+  border:1px solid var(--line);font-size:14px;font-weight:600;margin-bottom:28px}
+.chip i{width:10px;height:10px;border-radius:50%;background:var(--c)}
+.chip span{color:var(--mute);font-weight:400}
+
+/* ---- програма дня ---- */
+.prog{padding:0 0 56px}
+.prog h2{font:800 clamp(24px,3.4vw,34px)/1.1 Unbounded,sans-serif;margin:0 0 6px}
+.prog .sub{color:var(--mute);margin:0 0 22px}
+.tlw{position:relative;margin-bottom:8px}
+.tl{display:flex;height:54px;border-radius:14px;overflow:hidden;gap:2px}
+.tl i{flex:var(--h) 1 0;background:var(--c);opacity:.35;transition:opacity .3s}
+.tl i.cur{opacity:1}
+.mark{position:absolute;top:-7px;bottom:-7px;width:3px;margin-left:-1.5px;border-radius:2px;background:var(--ink);box-shadow:0 0 0 3px var(--bg)}
+.mark b{position:absolute;bottom:100%;left:50%;transform:translate(-50%,-4px);font-size:12px;font-weight:700;white-space:nowrap}
+.ticks{display:flex;justify-content:space-between;color:var(--mute);font-size:12px;font-variant-numeric:tabular-nums;margin-bottom:26px}
+.slots{list-style:none;margin:0;padding:0;display:grid;gap:8px}
+.slot{display:grid;grid-template-columns:8.2em minmax(0,1fr) auto;gap:18px;align-items:center;padding:16px 18px;
+  border-radius:16px;background:var(--panel);border:1px solid transparent;position:relative;overflow:hidden}
+.slot time{font:500 22px/1 Unbounded,sans-serif;font-variant-numeric:tabular-nums;white-space:nowrap}
+.slot time small{display:block;font:500 13px/1.4 Manrope,sans-serif;color:var(--mute);margin-top:4px}
+.slot h3{margin:0;font-size:18px;display:flex;align-items:center;gap:8px}
+.slot h3::before{content:"";width:10px;height:10px;border-radius:50%;background:var(--c);flex:none}
+.slot p{margin:2px 0 0;color:var(--mute);font-size:15px}
+.slot .tag{font-size:12px;font-weight:700;background:var(--c);color:#14110f;padding:4px 10px;border-radius:99px;white-space:nowrap;visibility:hidden}
+.slot.cur{border-color:var(--c);background:linear-gradient(90deg,color-mix(in srgb,var(--c) 18%,var(--panel)),var(--panel) 70%)}
+.slot.cur .tag{visibility:visible}
+.slot .bar{position:absolute;left:0;bottom:0;height:3px;background:var(--c);width:0}
+@media(max-width:600px){
+  .slot{grid-template-columns:minmax(0,1fr) auto;gap:8px 12px}
+  .slot time{display:flex;align-items:baseline;gap:6px;font-size:18px}.slot time small{display:inline;margin:0}
+  .slot>div{grid-column:1/-1}.slot .tag{grid-row:1;grid-column:2}
+  .mark b{display:none}
+}
 
 /* прихований YouTube-плеєр: звук є, відео не видно */
 /* Плеєр YouTube видно: це кругла «наклейка» в центрі платівки з обкладинкою треку.
@@ -118,6 +152,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
       <div class="onair"><span class="dot"></span><span id="onairText">Ефір на паузі</span></div>
       <h1 class="today-style">Радіостанція твого настрою</h1>
       <p class="today-desc">Цілодобовий мікс</p>
+      <div class="chip" id="chip"></div>
 
       <div class="disc">
         <div class="spin"><div class="label" id="label"></div></div>
@@ -132,6 +167,14 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
       </div>
       <div class="now" id="now"></div>
       <div class="msg" id="msg" role="status"></div>
+    </section>
+
+    <section class="prog" aria-labelledby="pg">
+      <h2 id="pg">Програма дня</h2>
+      <p class="sub">Музика змінюється разом із днем. Час київський.</p>
+      <div class="tlw"><div class="tl" id="tl"></div><div class="mark" id="mark"><b id="markT"></b></div></div>
+      <div class="ticks"><span>07:00</span><span>13:00</span><span>19:00</span><span>01:00</span><span>07:00</span></div>
+      <ul class="slots" id="slots"></ul>
     </section>
 
   </main>
@@ -153,10 +196,61 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
    ===================================================================== */
 const SOURCE = { playlist:'PLygcn2oq948hOZFN0CxOlTnyIB9jbnNRI', tracks:'playlists/at-work.json', avgMin:4 };
 
+/* Програма дня (київський час). Кожній передачі можна дати свій плейлист:
+   додай playlist і tracks так само, як у SOURCE. Без них грає SOURCE. */
+const TZ = 'Europe/Kyiv';
+const SLOTS = [
+  { from:7,  to:9,  name:'Wake up time',     desc:'Пробуджуюча музика для м’якого старту дня', color:'#ffc46b' },
+  { from:9,  to:13, name:'Work time',        desc:'Рівний грув, що тримає фокус',               color:'#4fb3a9' },
+  { from:13, to:14, name:'Lunch time',       desc:'Легше й тепліше на обідню перерву',          color:'#c6e86b' },
+  { from:14, to:18, name:'Work time',        desc:'Друга половина дня без різких поворотів',     color:'#4fb3a9' },
+  { from:18, to:21, name:'Вечірня програма', desc:'Сети й активніша електроніка',               color:'#ff7a59' },
+  { from:21, to:24, name:'Легка електроніка',desc:'Сети й спокійніші стилі на вечір',           color:'#a993ff' },
+  { from:0,  to:4,  name:'Нічний драйв',     desc:'Потужне техно та drum & bass',               color:'#ff4f8b' },
+  { from:4,  to:7,  name:'Lounge',           desc:'Лаунж-мотиви до світанку',                   color:'#6fb7ff' },
+];
+
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
 $('label').innerHTML = document.querySelector('header svg').outerHTML;
+
+/* хвилини від початку доби за Києвом */
+function kyivMin(){
+  const p = Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:TZ,hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'})
+    .formatToParts(new Date()).map(x => [x.type, x.value]));
+  return (+p.hour) * 60 + (+p.minute) + (+p.second) / 60;
+}
+const hh = h => String(h % 24).padStart(2, '0') + ':00';
+const slotAt = m => SLOTS.find(s => m >= s.from * 60 && m < s.to * 60);
+const srcOf = s => s && s.playlist ? s : SOURCE;
+let curSlot = slotAt(kyivMin()), curSrc = srcOf(curSlot);
+
+$('tl').innerHTML = SLOTS.map(s => `<i style="--c:${esc(s.color)};--h:${s.to - s.from}" title="${esc(s.name)}"></i>`).join('');
+$('slots').innerHTML = SLOTS.map(s => `
+  <li class="slot" style="--c:${esc(s.color)}">
+    <time>${hh(s.from)}<small>до ${hh(s.to)}</small></time>
+    <div><h3>${esc(s.name)}</h3><p>${esc(s.desc)}</p></div>
+    <span class="tag">Зараз в ефірі</span>
+    <span class="bar"></span>
+  </li>`).join('');
+
+function renderProg(){
+  const m = kyivMin(), cur = slotAt(m);
+  const i = SLOTS.indexOf(cur);
+  [...$('tl').children].forEach((el, k) => el.classList.toggle('cur', k === i));
+  [...$('slots').children].forEach((el, k) => {
+    el.classList.toggle('cur', k === i);
+    el.querySelector('.bar').style.width = k === i ? ((m - cur.from * 60) / ((cur.to - cur.from) * 60) * 100).toFixed(1) + '%' : '0';
+  });
+  const pos = ((m - 7 * 60 + 1440) % 1440) / 1440 * 100;          // шкала починається о 07:00
+  $('mark').style.left = pos + '%';
+  $('markT').textContent = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0');
+  $('chip').style.setProperty('--c', cur.color);
+  $('chip').innerHTML = '<i></i>' + esc(cur.name) + ' <span>до ' + hh(cur.to) + '</span>';
+  return cur;
+}
+renderProg();
 
 /* ---------- YouTube-плеєр ----------
    iPhone і Safari вмикають звук у вбудованому плеєрі YouTube лише тоді,
@@ -244,7 +338,7 @@ async function loadTracks(url){
 async function arm(){
   clearTimeout(armTimer);
   if (!ready || playing) return;
-  const src = SOURCE;
+  const src = curSrc;
   base = await loadTracks(src.tracks);
   if (playing) return;
   if (base){
@@ -299,7 +393,7 @@ function syncPlaylist(){
   const list = player.getPlaylist();
   if (!list || !list.length) return;
   synced = true;
-  const slot = (SOURCE.avgMin || 5) * 60, now = Math.floor(Date.now() / 1000);
+  const slot = (curSrc.avgMin || 5) * 60, now = Math.floor(Date.now() / 1000);
   const n = Math.floor(now / slot);
   const idx = Math.floor(rng(n)() * list.length), off = now % slot;  // випадковий, але однаковий для всіх
   if (idx !== player.getPlaylistIndex()){ pendingSeek = off; player.playVideoAt(idx); }
@@ -345,7 +439,21 @@ addEventListener('blur', () => {
 
 $('toggle').addEventListener('click', () => playing ? (stop(), say('')) : start());
 $('vol').addEventListener('input', e => { if (ready) player.setVolume(+e.target.value); });
-loadTracks(SOURCE.tracks);
+loadTracks(curSrc.tracks);
+
+/* щохвилини оновлюємо програму; якщо в нової передачі свій плейлист, перемикаємо ефір */
+setInterval(async () => {
+  const s = renderProg();
+  if (s === curSlot) return;
+  curSlot = s;
+  const src = srcOf(s);
+  if (src === curSrc) return;
+  curSrc = src;
+  if (!playing){ arm(); return; }
+  base = await loadTracks(src.tracks);
+  if (base){ mode = 'queue'; const pos = onAir(); player.loadVideoById({ videoId: queue[qi].id, startSeconds: pos }); }
+  else { mode = 'list'; synced = false; player.loadPlaylist({ list: src.playlist, listType: 'playlist', index: 0 }); }
+}, 30000);
 
 }
 </script>

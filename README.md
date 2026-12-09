@@ -15,6 +15,11 @@
 У `index.html` на початку скрипта є `SOURCE`: ID плейлиста (`playlist`, частина посилання після `list=`)
 і файл зі списком треків (`tracks`).
 
+## Програма дня
+У `index.html` є `SLOTS`: передачі за годинами (київський час), з назвою, описом і кольором.
+Щоб передача грала свій плейлист, додай їй `playlist` і `tracks`, як у `SOURCE`.
+Без них передача грає `SOURCE`.
+
 ## Як зробити файл треків
 1. Отримай безкоштовний API-ключ YouTube Data API v3: console.cloud.google.com → створити проєкт →
    APIs & Services → Library → «YouTube Data API v3» → Enable → Credentials → Create credentials → API key.
