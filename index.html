@@ -226,7 +226,7 @@ document.head.appendChild(tag);
 window.onYouTubeIframeAPIReady = () => {
   player = new YT.Player('yt', {
     width: 200, height: 200,
-    playerVars: { controls:0, disablekb:1, rel:0, playsinline:1, modestbranding:1, iv_load_policy:3, fs:0 },
+    playerVars: { controls:1, rel:0, playsinline:1, modestbranding:1, iv_load_policy:3, fs:0 },  // з controls:0 плеєр може не реагувати на дотик
     events: {
       onReady: () => { ready = true; player.setVolume(+$('vol').value); arm(); },
       onStateChange: onState,
@@ -348,10 +348,10 @@ function seekSafe(off){
 }
 
 /* Кнопка під плеєром: на комп'ютерах натискання часто доходить і сюди */
-function start(){
+function start(fromPlayer){
   if (!ready){ say('Плеєр ще завантажується, спробуй за секунду.'); return; }
   say('Підключаюсь до ефіру…');
-  player.playVideo();
+  if (!fromPlayer) player.playVideo();
   clearTimeout(watchdog);
   watchdog = setTimeout(() => {
     if (playing) return;
@@ -373,6 +373,12 @@ function setPlaying(on){
   $('toggle').setAttribute('aria-label', on ? 'Стоп' : 'Старт');
   $('icon').innerHTML = on ? '<rect x="6" y="6" width="12" height="12" rx="2"/>' : '<path d="M8 5v14l11-7z"/>';
 }
+
+/* натискання всередині плеєра YouTube сторінка не бачить, але бачить,
+   що фокус перейшов у його вікно: показуємо, що запуск почався */
+addEventListener('blur', () => {
+  if (!playing && document.activeElement && document.activeElement.tagName === 'IFRAME') start(true);
+});
 
 $('toggle').addEventListener('click', () => playing ? (stop(), say('')) : start());
 $('vol').addEventListener('input', e => { if (ready) player.setVolume(+e.target.value); });
