@@ -1,0 +1,35 @@
+name: Оновити списки треків
+
+on:
+  workflow_dispatch:          # кнопка Run workflow у вкладці Actions
+  schedule:
+    - cron: "17 3 * * *"      # щодня о 03:17 UTC (05:17 / 06:17 за Києвом)
+  push:
+    branches: [main]
+    paths: ["tools/playlists.txt", "tools/fetch_playlist.py"]
+
+permissions:
+  contents: write
+
+jobs:
+  fetch:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Зібрати треки
+        env:
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}
+        run: |
+          if [ -z "$YT_API_KEY" ]; then echo "::error::Додай секрет YT_API_KEY: Settings → Secrets and variables → Actions"; exit 1; fi
+          grep -v '^\s*#' tools/playlists.txt | while read -r name id; do
+            [ -n "$name" ] && python3 tools/fetch_playlist.py "$id" "playlists/$name.json"
+          done
+      - name: Зберегти зміни
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898283+github-actions[bot]@users.noreply.github.com"
+          git add playlists
+          git diff --cached --quiet || { git commit -m "Оновити списки треків"; git push; }

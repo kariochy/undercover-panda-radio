@@ -1,0 +1,3 @@
+# Плейлисти, для яких GitHub щодня оновлює списки треків.
+# Формат: назва_файлу ID_плейлиста   (файл буде playlists/<назва_файлу>.json)
+at-work PLygcn2oq948hOZFN0CxOlTnyIB9jbnNRI
