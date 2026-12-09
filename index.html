@@ -40,10 +40,17 @@ header::before{content:""}
   border:1px solid var(--line);box-shadow:0 20px 40px -20px #000;font-size:14px;line-height:1.45;z-index:10}
 .pop b{display:block;margin-bottom:4px}
 .pop span{color:var(--mute)}
+/* на телефоні донат стає круглою кнопкою-сердечком, а зліва такий самий порожній стовпчик,
+   щоб назва лишалась точно по центру */
 @media(max-width:700px){
-  header{grid-template-columns:1fr;justify-items:center;gap:14px}
-  header::before{display:none}
-  .don{grid-row:1}
+  header{grid-template-columns:44px minmax(0,1fr) 44px;gap:8px;padding-top:20px}
+  .mast{justify-content:center;gap:10px}
+  #logo{width:44px;height:44px}
+  .brand{font-size:18px}
+  .brand small{font-size:12px}
+  .donate{width:44px;padding:0;justify-content:center}
+  .donate svg{width:18px;height:18px}
+  .donate .t{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0)}
 }
 .brand{font:800 clamp(20px,3.4vw,28px)/1.05 Unbounded,sans-serif;letter-spacing:-.01em}
 .brand small{display:block;font:500 13px/1.4 Manrope,sans-serif;color:var(--mute);letter-spacing:0;margin-top:4px}
@@ -168,7 +175,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
     <div class="don">
       <button class="donate" id="donate" aria-expanded="false" aria-controls="donPop">
         <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>
-        Донат
+        <span class="t">Донат</span>
       </button>
       <div class="pop" id="donPop" hidden>
         <b>Підтримай радіо</b>
