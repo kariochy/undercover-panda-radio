@@ -25,8 +25,26 @@ body{min-height:100vh;background-color:var(--bg);background-repeat:no-repeat;col
 a{color:var(--acc2)}
 .wrap{max-width:960px;margin:0 auto;padding:0 max(5vw,16px)}
 
-header{padding:28px 0 8px;display:flex;align-items:center;gap:14px}
-header svg{width:56px;height:56px;flex:none}
+/* шапка: панда з назвою точно по центру, донат праворуч */
+header{padding:28px 0 8px;display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:16px}
+header::before{content:""}
+.mast{display:flex;align-items:center;gap:14px}
+#logo{width:56px;height:56px;flex:none}
+.don{justify-self:end;position:relative}
+.donate{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:0 18px;border-radius:99px;cursor:pointer;
+  border:1.5px solid var(--acc);background:#ff4f8b14;color:var(--ink);font:700 14px Manrope,sans-serif;transition:background .2s}
+.donate:hover{background:var(--acc);color:#2a0614}
+.donate:focus-visible{outline:3px solid var(--acc2);outline-offset:3px}
+.donate svg{width:16px;height:16px;color:var(--acc);transition:color .2s}.donate:hover svg{color:#2a0614}
+.pop{position:absolute;right:0;top:calc(100% + 10px);width:250px;padding:14px 16px;border-radius:14px;background:var(--panel);
+  border:1px solid var(--line);box-shadow:0 20px 40px -20px #000;font-size:14px;line-height:1.45;z-index:10}
+.pop b{display:block;margin-bottom:4px}
+.pop span{color:var(--mute)}
+@media(max-width:700px){
+  header{grid-template-columns:1fr;justify-items:center;gap:14px}
+  header::before{display:none}
+  .don{grid-row:1}
+}
 .brand{font:800 clamp(20px,3.4vw,28px)/1.05 Unbounded,sans-serif;letter-spacing:-.01em}
 .brand small{display:block;font:500 13px/1.4 Manrope,sans-serif;color:var(--mute);letter-spacing:0;margin-top:4px}
 
@@ -120,7 +138,7 @@ header svg{width:56px;height:56px;flex:none}
 .msg{color:var(--acc2);font-size:14px;min-height:1.4em;margin-top:6px}
 
 /* ---- розклад ---- */
-footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);font-size:13px}
+footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);font-size:13px;text-align:center}
 
 @media(max-width:600px){
   .controls{flex-direction:column;gap:6px}
@@ -134,8 +152,9 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
 <body>
 <div class="wrap">
   <header>
+    <div class="mast">
     <!-- панда під прикриттям -->
-    <svg viewBox="0 0 64 64" aria-hidden="true">
+    <svg id="logo" viewBox="0 0 64 64" aria-hidden="true">
       <circle cx="15" cy="14" r="9" fill="#111"/><circle cx="49" cy="14" r="9" fill="#111"/>
       <ellipse cx="32" cy="35" rx="24" ry="22" fill="#f3efe6"/>
       <path d="M10 30h44v3c0 6-5 9-10 9s-8-3-9-7h-6c-1 4-4 7-9 7s-10-3-10-9z" fill="#111"/>
@@ -145,6 +164,17 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
       <path d="M28 51q4 3 8 0" stroke="#111" stroke-width="2" fill="none" stroke-linecap="round"/>
     </svg>
     <div class="brand">Undercover Panda Radio<small>Електронна музика 24/7</small></div>
+    </div>
+    <div class="don">
+      <button class="donate" id="donate" aria-expanded="false" aria-controls="donPop">
+        <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 5.3 3 1.7-1.9 3.2-3 5.3-3 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>
+        Донат
+      </button>
+      <div class="pop" id="donPop" hidden>
+        <b>Підтримай радіо</b>
+        <span>Донати йдуть на хостинг, сервер і сервіси. Посилання для донату з’явиться найближчим часом.</span>
+      </div>
+    </div>
   </header>
 
   <main>
@@ -213,7 +243,19 @@ const SLOTS = [
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-$('label').innerHTML = document.querySelector('header svg').outerHTML;
+$('label').innerHTML = $('logo').outerHTML.replace(' id="logo"', '');
+
+/* Донат: встав посилання в DONATE_URL, і кнопка відкриватиме його.
+   Поки посилання немає, кнопка показує пояснення. */
+const DONATE_URL = '';
+$('donate').addEventListener('click', e => {
+  if (DONATE_URL){ window.open(DONATE_URL, '_blank', 'noopener'); return; }
+  const open = $('donPop').hidden;
+  $('donPop').hidden = !open; $('donate').setAttribute('aria-expanded', open);
+  e.stopPropagation();
+});
+addEventListener('click', e => { if (!$('donPop').hidden && !e.target.closest('.don')){ $('donPop').hidden = true; $('donate').setAttribute('aria-expanded', false); } });
+addEventListener('keydown', e => { if (e.key === 'Escape'){ $('donPop').hidden = true; $('donate').setAttribute('aria-expanded', false); } });
 
 /* хвилини від початку доби за Києвом */
 function kyivMin(){
