@@ -61,7 +61,8 @@ def main():
                 continue
             dur = seconds(v["contentDetails"].get("duration"))
             if dur:
-                tracks.append({"id": vid, "title": v["snippet"]["title"], "dur": dur})
+                artist = re.sub(r" - Topic$", "", v["snippet"].get("channelTitle", ""))
+                tracks.append({"id": vid, "title": v["snippet"]["title"], "artist": artist, "dur": dur})
 
     os.makedirs(os.path.dirname(out) or ".", exist_ok=True)
     with open(out, "w", encoding="utf-8") as f:

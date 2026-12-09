@@ -20,7 +20,7 @@
 }
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;
+body{min-height:100vh;background-color:var(--bg);background-repeat:no-repeat;color:var(--ink);font:16px/1.55 Manrope,system-ui,sans-serif;overflow-x:clip;
   background-image:radial-gradient(1200px 600px at 50% -10%,#1d4a3b 0%,transparent 70%)}
 a{color:var(--acc2)}
 .wrap{max-width:960px;margin:0 auto;padding:0 max(5vw,16px)}
@@ -75,8 +75,14 @@ header svg{width:56px;height:56px;flex:none}
 .playing .big{animation:breathe 2.4s ease-in-out infinite}
 .vol{display:flex;align-items:center;gap:8px;color:var(--mute);font-size:13px}
 .vol input{accent-color:var(--acc);width:110px;height:44px}
-.now{margin-top:18px;font-weight:600;min-height:1.5em;max-width:40ch;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.now span{color:var(--mute);font-weight:400}
+.now{margin-top:18px;min-height:1.5em;max-width:46ch;text-wrap:balance;display:grid;justify-items:center;gap:8px}
+.now .lbl{color:var(--mute);font-size:14px}
+.now b{font-size:18px;line-height:1.35}
+.now .by{display:block;color:var(--acc2);font-weight:600;font-size:15px}
+.yt{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:99px;border:1px solid var(--line);
+  color:var(--ink);text-decoration:none;font-size:13px;font-weight:600;white-space:nowrap}
+.yt:hover{border-color:var(--acc)}.yt:focus-visible{outline:3px solid var(--acc2);outline-offset:3px}
+.yt svg{width:16px;height:16px}
 .msg{color:var(--acc2);font-size:14px;min-height:1.4em;margin-top:6px}
 
 /* ---- розклад ---- */
@@ -110,8 +116,8 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
   <main>
     <section class="stage" id="stage">
       <div class="onair"><span class="dot"></span><span id="onairText">Ефір на паузі</span></div>
-      <h1 class="today-style">Електронна музика</h1>
-      <p class="today-desc">Цілодобовий ефір, треки вперемішку</p>
+      <h1 class="today-style">Радіостанція твого настрою</h1>
+      <p class="today-desc">Цілодобовий мікс</p>
 
       <div class="disc">
         <div class="spin"><div class="label" id="label"></div></div>
@@ -130,7 +136,7 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
 
   </main>
 
-  <footer>© Undercover Panda Radio · Музика відтворюється через YouTube Music</footer>
+  <footer>© Undercover Panda Radio</footer>
 </div>
 
 <script>
@@ -185,7 +191,15 @@ window.onYouTubeIframeAPIReady = () => {
   });
 };
 
-function showTitle(t){ $('now').innerHTML = t ? '<span>Зараз грає:</span> ' + esc(t) : ''; }
+/* назва треку повністю, виконавець і кнопка, що відкриває трек на YouTube */
+function showTrack(t){
+  if (!t || !t.title){ $('now').innerHTML = ''; return; }
+  $('now').innerHTML = '<span class="lbl">Зараз грає</span>' +
+    '<b>' + esc(t.title) + (t.artist ? '<span class="by">' + esc(t.artist) + '</span>' : '') + '</b>' +
+    (t.id ? '<a class="yt" href="https://www.youtube.com/watch?v=' + encodeURIComponent(t.id) + '" target="_blank" rel="noopener">' +
+      '<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M23 7.2a3 3 0 0 0-2.1-2.1C19 4.6 12 4.6 12 4.6s-7 0-8.9.5A3 3 0 0 0 1 7.2 31 31 0 0 0 .5 12a31 31 0 0 0 .5 4.8 3 3 0 0 0 2.1 2.1c1.9.5 8.9.5 8.9.5s7 0 8.9-.5a3 3 0 0 0 2.1-2.1 31 31 0 0 0 .5-4.8 31 31 0 0 0-.5-4.8zM9.7 15.1V8.9l5.8 3.1z"/></svg>' +
+      'Відкрити на YouTube</a>' : '');
+}
 
 /* Перемішування однакове для всіх слухачів: генератор випадкових чисел
    з однаковим «зерном» (номер кола ефіру) дає той самий порядок у кожному
@@ -257,8 +271,9 @@ function onState(e){
       else if (Math.abs(player.getCurrentTime() - pos) > 5) player.seekTo(pos, true);
     } else synced = false;
   }
-  if (mode === 'queue'){ showTitle(queue[qi].title); return; }
-  showTitle((player.getVideoData() || {}).title);
+  if (mode === 'queue'){ showTrack(queue[qi]); return; }
+  const v = player.getVideoData() || {};
+  showTrack({ title: v.title, artist: (v.author || '').replace(/ - Topic$/, ''), id: v.video_id });
   if (!synced) syncPlaylist();
   else if (pendingSeek !== null){ seekSafe(pendingSeek); pendingSeek = null; }
 }
@@ -310,7 +325,7 @@ function start(fromPlayer){
 function stop(){
   clearTimeout(watchdog);
   if (player && ready) player.stopVideo();
-  showTitle('');
+  showTrack(null);
   setPlaying(false);
   arm();
 }
