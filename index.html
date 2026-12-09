@@ -46,6 +46,11 @@ header svg{width:56px;height:56px;flex:none}
   border-radius:50%;overflow:hidden;z-index:3;background:#000;box-shadow:0 0 0 6px var(--acc),0 0 0 8px #0006}
 .yt-hide iframe,#yt{position:absolute;top:0;left:-78px;display:block;width:356px;height:200px;border:0}
 .playing .yt-hide{pointer-events:none}
+/* під час ефіру обкладинку закриває наклейка з пандою, що крутиться разом із платівкою */
+.label{transition:width .3s}
+.playing .spin{z-index:4}
+.playing .label{width:214px}
+.playing .disc .big{z-index:5}
 
 /* платівка з пандою, кнопка старт/стоп у центрі */
 .disc{width:min(78vw,300px);aspect-ratio:1;border-radius:50%;position:relative;display:grid;place-items:center;
@@ -75,24 +80,9 @@ header svg{width:56px;height:56px;flex:none}
 .msg{color:var(--acc2);font-size:14px;min-height:1.4em;margin-top:6px}
 
 /* ---- розклад ---- */
-.week{padding:0 0 48px}
-.week h2{font:800 clamp(22px,3vw,30px)/1.1 Unbounded,sans-serif;margin:0 0 6px}
-.week p.sub{color:var(--mute);margin:0 0 20px}
-.days{list-style:none;margin:0;padding:0;display:grid;gap:8px}
-.day{display:grid;grid-template-columns:7.5em minmax(0,1fr) auto;align-items:center;gap:16px;
-  padding:16px 18px;border-radius:14px;background:var(--panel);border:1px solid transparent}
-.day b{font:500 15px Unbounded,sans-serif}
-.day .st{font-weight:700;font-size:17px}
-.day .ds{display:block;color:var(--mute);font-size:14px;font-weight:400}
-.day .bar{width:6px;align-self:stretch;border-radius:3px;background:var(--c)}
-.day.is-today{border-color:var(--acc);background:linear-gradient(90deg,#ff4f8b22,var(--panel) 60%)}
-.tag{font-size:12px;font-weight:700;background:var(--acc);color:#2a0614;padding:3px 9px;border-radius:99px;white-space:nowrap}
 footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);font-size:13px}
 
 @media(max-width:600px){
-  .day{grid-template-columns:minmax(0,1fr) auto;gap:4px 12px}
-  .day b{grid-column:1}.day .st{grid-column:1}.day .bar{display:none}
-  .day .tag{grid-row:1;grid-column:2}
   .controls{flex-direction:column;gap:6px}
 }
 @keyframes spin{to{transform:rotate(360deg)}}
@@ -114,14 +104,14 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
       <ellipse cx="32" cy="46" rx="4" ry="3" fill="#111"/>
       <path d="M28 51q4 3 8 0" stroke="#111" stroke-width="2" fill="none" stroke-linecap="round"/>
     </svg>
-    <div class="brand">Undercover Panda Radio<small>Електронна музика 24/7 · кожен день свій стиль</small></div>
+    <div class="brand">Undercover Panda Radio<small>Електронна музика 24/7</small></div>
   </header>
 
   <main>
     <section class="stage" id="stage">
       <div class="onair"><span class="dot"></span><span id="onairText">Ефір на паузі</span></div>
-      <h1 class="today-style" id="todayStyle">…</h1>
-      <p class="today-desc" id="todayDesc"></p>
+      <h1 class="today-style">Електронна музика</h1>
+      <p class="today-desc">Цілодобовий ефір, треки вперемішку</p>
 
       <div class="disc">
         <div class="spin"><div class="label" id="label"></div></div>
@@ -138,11 +128,6 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
       <div class="msg" id="msg" role="status"></div>
     </section>
 
-    <section class="week" aria-labelledby="wk">
-      <h2 id="wk">Розклад на тиждень</h2>
-      <p class="sub">Стиль змінюється опівночі за київським часом.</p>
-      <ul class="days" id="days"></ul>
-    </section>
   </main>
 
   <footer>© Undercover Panda Radio · Музика відтворюється через YouTube Music</footer>
@@ -151,64 +136,28 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
 <script>
 {
 /* =====================================================================
-   НАЛАШТУВАННЯ: тут міняєш стилі й плейлисти.
+   НАЛАШТУВАННЯ ЕФІРУ
    playlist  - ID плейлиста: частина посилання після "list="
                (music.youtube.com/playlist?list=PLxxxx  ->  "PLxxxx").
    tracks    - файл з повним списком треків (робиться командою
                tools/fetch_playlist.py, див. README). З ним грає ВЕСЬ
-               плейлист з точною синхронізацією слухачів. Без нього
-               вбудований плеєр YouTube бере лише перші 200 відео.
+               плейлист з точною синхронізацією слухачів.
    avgMin    - середня довжина треку в хвилинах; потрібна тільки
                без файлу tracks, для приблизної синхронізації.
    ===================================================================== */
-const TZ = 'Europe/Kyiv';
-/* грає в усі дні, для яких свій плейлист ще не вказано */
-const DEFAULT = { playlist:'PLygcn2oq948hOZFN0CxOlTnyIB9jbnNRI', tracks:'playlists/at-work.json', avgMin:4 };
-const WEEK = [
-  { day:'Понеділок', style:'Deep House',      desc:'Теплий грув, щоб м’яко увійти в тиждень', color:'#4fb3a9' },
-  { day:'Вівторок',  style:'Techno',          desc:'Рівна бочка, темні синтезатори',           color:'#8a9bff' },
-  { day:'Середа',    style:'Drum & Bass',     desc:'174 BPM і жирний бас',                     color:'#ffb347' },
-  { day:'Четвер',    style:'Minimal / Tech House', desc:'Мінімум деталей, максимум грува',     color:'#c6e86b' },
-  { day:'П’ятниця',  style:'House',           desc:'Класичний хаус на розігрів перед вихідними', color:'#ff7a59' },
-  { day:'Субота',    style:'Peak-time Techno',desc:'Головна ніч тижня',                        color:'#ff4f8b' },
-  { day:'Неділя',    style:'Ambient / Downtempo', desc:'Повільно, глибоко, без поспіху',       color:'#9fd3ff' },
-];
+const SOURCE = { playlist:'PLygcn2oq948hOZFN0CxOlTnyIB9jbnNRI', tracks:'playlists/at-work.json', avgMin:4 };
 
 const $ = id => document.getElementById(id);
 const esc = s => String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 
-/* поточний день тижня (0 = понеділок) і секунди від початку доби за Києвом */
-function kyivNow(){
-  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-GB',{timeZone:TZ,weekday:'short',
-    hour:'2-digit',minute:'2-digit',second:'2-digit',hourCycle:'h23'}).formatToParts(new Date())
-    .map(p => [p.type, p.value]));
-  const idx = ['Mon','Tue','Wed','Thu','Fri','Sat','Sun'].indexOf(parts.weekday);
-  return { day: idx, sec: (+parts.hour)*3600 + (+parts.minute)*60 + (+parts.second) };
-}
-
-let today = kyivNow().day;
 $('label').innerHTML = document.querySelector('header svg').outerHTML;
-const srcFor = d => WEEK[d].playlist ? WEEK[d] : DEFAULT;
-
-function renderWeek(){
-  const t = WEEK[today];
-  $('todayStyle').textContent = t.style;
-  $('todayDesc').textContent = 'Сьогодні, ' + t.day.toLowerCase() + ': ' + t.desc.toLowerCase();
-  $('days').innerHTML = WEEK.map((d,i) => `
-    <li class="day${i===today?' is-today':''}" style="--c:${esc(d.color)}">
-      <b>${esc(d.day)}</b>
-      <span class="st">${esc(d.style)}<span class="ds">${esc(d.desc)}</span></span>
-      ${i===today ? '<span class="tag">Зараз в ефірі</span>' : '<span class="bar"></span>'}
-    </li>`).join('');
-}
-renderWeek();
 
 /* ---------- YouTube-плеєр ----------
    iPhone і Safari вмикають звук у вбудованому плеєрі YouTube лише тоді,
    коли людина натиснула саме на нього. Тому невидимий плеєр лежить поверх
    кнопки на платівці: натискаєш «кнопку», а насправді плеєр YouTube.
    Під час ефіру плеєр пропускає натискання до кнопки «стоп». */
-let player = null, ready = false, playing = false, loadedDay = null, mode = null;
+let player = null, ready = false, playing = false, mode = null;
 let base = null, queue = null, qi = 0, cycle = 0; // режим «свій список треків»
 let synced = false, pendingSeek = null;         // режим «плейлист YouTube»
 let errors = 0, watchdog = null, armTimer = null;
@@ -281,11 +230,9 @@ async function loadTracks(url){
 async function arm(){
   clearTimeout(armTimer);
   if (!ready || playing) return;
-  const src = srcFor(today);
-  if (!src.playlist){ say('Для «' + WEEK[today].style + '» ще не вказано плейлист.'); return; }
+  const src = SOURCE;
   base = await loadTracks(src.tracks);
   if (playing) return;
-  loadedDay = today;
   if (base){
     mode = 'queue';
     const pos = onAir();
@@ -337,7 +284,7 @@ function syncPlaylist(){
   const list = player.getPlaylist();
   if (!list || !list.length) return;
   synced = true;
-  const slot = (srcFor(today).avgMin || 5) * 60, now = Math.floor(Date.now() / 1000);
+  const slot = (SOURCE.avgMin || 5) * 60, now = Math.floor(Date.now() / 1000);
   const n = Math.floor(now / slot);
   const idx = Math.floor(rng(n)() * list.length), off = now % slot;  // випадковий, але однаковий для всіх
   if (idx !== player.getPlaylistIndex()){ pendingSeek = off; player.playVideoAt(idx); }
@@ -383,21 +330,8 @@ addEventListener('blur', () => {
 
 $('toggle').addEventListener('click', () => playing ? (stop(), say('')) : start());
 $('vol').addEventListener('input', e => { if (ready) player.setVolume(+e.target.value); });
-loadTracks(srcFor(today).tracks);
+loadTracks(SOURCE.tracks);
 
-/* опівночі перемикаємо стиль і, якщо ефір іде, плейлист */
-setInterval(async () => {
-  const d = kyivNow().day;
-  if (d === today) return;
-  const changed = srcFor(d) !== srcFor(today);
-  today = d; renderWeek();
-  if (!changed) return;
-  if (!playing){ arm(); return; }
-  const src = srcFor(d);
-  base = await loadTracks(src.tracks); loadedDay = d;
-  if (base){ mode = 'queue'; const pos = onAir(); player.loadVideoById({ videoId: queue[qi].id, startSeconds: pos }); }
-  else { mode = 'list'; synced = false; player.loadPlaylist({ list: src.playlist, listType: 'playlist', index: 0 }); }
-}, 30000);
 }
 </script>
 </body>
