@@ -1940,12 +1940,6 @@
 "dur": 343
 },
 {
-"id": "bTU4izipGug",
-"title": "Misaligned Logic",
-"artist": "Cignol",
-"dur": 342
-},
-{
 "id": "Vq-PWbuQgUY",
 "title": "Tussi Blinder (feat. Nick Cave)",
 "artist": "Beltran",
@@ -2988,6 +2982,12 @@
 "title": "MA-RTZ",
 "artist": "Binary Digit",
 "dur": 446
+},
+{
+"id": "bTU4izipGug",
+"title": "Misaligned Logic",
+"artist": "Cignol",
+"dur": 342
 }
 ]
 }
