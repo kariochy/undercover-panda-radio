@@ -240,6 +240,7 @@ const CHILL  = { playlist:'PLygcn2oq948j7eTBhn09At1ArC3xGJ7yB', tracks:'playlist
 const RAVE   = { playlist:'PLygcn2oq948h_qO1RfD8A381-fKMqEET8', tracks:'playlists/night-rave.json', avgMin:6 };     // Night rave
 const DNB    = { playlist:'PLygcn2oq948gmgMO5wh9ntGKxkzDKr0oz', tracks:'playlists/dnb.json', avgMin:5 };            // d&b
 const WAKE   = { playlist:'PLygcn2oq948j3A08SW3tAQHOfe1_Y5UI0', tracks:'playlists/wake-up.json', avgMin:180 };       // SHOW! (довгі сети)
+const LUNCH  = { playlist:'PLygcn2oq948gO46ITG27QYS7f0b_SixjH', tracks:'playlists/lunch.json', avgMin:5 };          // Lunch time
 
 /* Програма дня (київський час). Кожній передачі можна дати свій плейлист:
    опиши його як SOURCE і вкажи в передачі src. Без src грає SOURCE. */
@@ -247,7 +248,7 @@ const TZ = 'Europe/Kyiv';
 const SLOTS = [
   { from:7,  to:9,  name:'Wake up time',     desc:'Пробуджуюча музика для м’якого старту дня', color:'#ffc46b', src:WAKE },
   { from:9,  to:13, name:'Work time',        desc:'Рівний грув, що тримає фокус',               color:'#4fb3a9' },
-  { from:13, to:14, name:'Lunch time',       desc:'Легше й тепліше на обідню перерву',          color:'#c6e86b' },
+  { from:13, to:14, name:'Lunch time',       desc:'Легше й тепліше на обідню перерву',          color:'#c6e86b', src:LUNCH },
   { from:14, to:18, name:'Work time',        desc:'Друга половина дня без різких поворотів',     color:'#4fb3a9' },
   { from:18, to:21, name:'Вечірня програма', desc:'Сети й активніша електроніка',               color:'#ff7a59' },
   { from:21, to:24, name:'Легка електроніка',desc:'Сети й спокійніші стилі на вечір',           color:'#a993ff', src:CHILL },
