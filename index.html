@@ -235,10 +235,11 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
    avgMin    - середня довжина треку в хвилинах; потрібна тільки
                без файлу tracks, для приблизної синхронізації.
    ===================================================================== */
-const SOURCE = { playlist:'PLygcn2oq948hOZFN0CxOlTnyIB9jbnNRI', tracks:'playlists/at-work.json', avgMin:4 };
+const SOURCE = { playlist:'PLygcn2oq948hOZFN0CxOlTnyIB9jbnNRI', tracks:'playlists/at-work.json', avgMin:4 };  // At work
+const CHILL  = { playlist:'PLygcn2oq948j7eTBhn09At1ArC3xGJ7yB', tracks:'playlists/chill-sunrise.json', avgMin:5 };  // Chill sunrise
 
 /* Програма дня (київський час). Кожній передачі можна дати свій плейлист:
-   додай playlist і tracks так само, як у SOURCE. Без них грає SOURCE. */
+   опиши його як SOURCE і вкажи в передачі src. Без src грає SOURCE. */
 const TZ = 'Europe/Kyiv';
 const SLOTS = [
   { from:7,  to:9,  name:'Wake up time',     desc:'Пробуджуюча музика для м’якого старту дня', color:'#ffc46b' },
@@ -246,9 +247,9 @@ const SLOTS = [
   { from:13, to:14, name:'Lunch time',       desc:'Легше й тепліше на обідню перерву',          color:'#c6e86b' },
   { from:14, to:18, name:'Work time',        desc:'Друга половина дня без різких поворотів',     color:'#4fb3a9' },
   { from:18, to:21, name:'Вечірня програма', desc:'Сети й активніша електроніка',               color:'#ff7a59' },
-  { from:21, to:24, name:'Легка електроніка',desc:'Сети й спокійніші стилі на вечір',           color:'#a993ff' },
+  { from:21, to:24, name:'Легка електроніка',desc:'Сети й спокійніші стилі на вечір',           color:'#a993ff', src:CHILL },
   { from:0,  to:4,  name:'Нічний драйв',     desc:'Потужне техно та drum & bass',               color:'#ff4f8b' },
-  { from:4,  to:7,  name:'Lounge',           desc:'Лаунж-мотиви до світанку',                   color:'#6fb7ff' },
+  { from:4,  to:7,  name:'Lounge',           desc:'Лаунж-мотиви до світанку',                   color:'#6fb7ff', src:CHILL },
 ];
 
 const $ = id => document.getElementById(id);
@@ -276,7 +277,7 @@ function kyivMin(){
 }
 const hh = h => String(h % 24).padStart(2, '0') + ':00';
 const slotAt = m => SLOTS.find(s => m >= s.from * 60 && m < s.to * 60);
-const srcOf = s => s && s.playlist ? s : SOURCE;
+const srcOf = s => (s && s.src) || SOURCE;
 let curSlot = slotAt(kyivMin()), curSrc = srcOf(curSlot);
 
 $('tl').innerHTML = SLOTS.map(s => `<i style="--c:${esc(s.color)};--h:${s.to - s.from}" title="${esc(s.name)}"></i>`).join('');
