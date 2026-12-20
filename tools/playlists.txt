@@ -2,3 +2,5 @@
 # Формат: назва_файлу ID_плейлиста   (файл буде playlists/<назва_файлу>.json)
 at-work PLygcn2oq948hOZFN0CxOlTnyIB9jbnNRI
 chill-sunrise PLygcn2oq948j7eTBhn09At1ArC3xGJ7yB
+night-rave PLygcn2oq948h_qO1RfD8A381-fKMqEET8
+dnb PLygcn2oq948gmgMO5wh9ntGKxkzDKr0oz

@@ -237,6 +237,8 @@ footer{border-top:1px solid var(--line);padding:22px 0 40px;color:var(--mute);fo
    ===================================================================== */
 const SOURCE = { playlist:'PLygcn2oq948hOZFN0CxOlTnyIB9jbnNRI', tracks:'playlists/at-work.json', avgMin:4 };  // At work
 const CHILL  = { playlist:'PLygcn2oq948j7eTBhn09At1ArC3xGJ7yB', tracks:'playlists/chill-sunrise.json', avgMin:5 };  // Chill sunrise
+const RAVE   = { playlist:'PLygcn2oq948h_qO1RfD8A381-fKMqEET8', tracks:'playlists/night-rave.json', avgMin:6 };     // Night rave
+const DNB    = { playlist:'PLygcn2oq948gmgMO5wh9ntGKxkzDKr0oz', tracks:'playlists/dnb.json', avgMin:5 };            // d&b
 
 /* Програма дня (київський час). Кожній передачі можна дати свій плейлист:
    опиши його як SOURCE і вкажи в передачі src. Без src грає SOURCE. */
@@ -248,7 +250,8 @@ const SLOTS = [
   { from:14, to:18, name:'Work time',        desc:'Друга половина дня без різких поворотів',     color:'#4fb3a9' },
   { from:18, to:21, name:'Вечірня програма', desc:'Сети й активніша електроніка',               color:'#ff7a59' },
   { from:21, to:24, name:'Легка електроніка',desc:'Сети й спокійніші стилі на вечір',           color:'#a993ff', src:CHILL },
-  { from:0,  to:4,  name:'Нічний драйв',     desc:'Потужне техно та drum & bass',               color:'#ff4f8b' },
+  { from:0,  to:4,  name:'Нічний драйв',     desc:'Щогодини чергуються потужне техно і drum & bass', color:'#ff4f8b',
+    rotate:[ { src:RAVE, label:'техно' }, { src:DNB, label:'drum & bass' } ] },  // 00 техно, 01 d&b, 02 техно, 03 d&b
   { from:4,  to:7,  name:'Lounge',           desc:'Лаунж-мотиви до світанку',                   color:'#6fb7ff', src:CHILL },
 ];
 
@@ -277,8 +280,10 @@ function kyivMin(){
 }
 const hh = h => String(h % 24).padStart(2, '0') + ':00';
 const slotAt = m => SLOTS.find(s => m >= s.from * 60 && m < s.to * 60);
-const srcOf = s => (s && s.src) || SOURCE;
-let curSlot = slotAt(kyivMin()), curSrc = srcOf(curSlot);
+/* у передачі з rotate плейлисти чергуються щогодини */
+const partOf = (s, m) => s && s.rotate ? s.rotate[Math.floor((m - s.from * 60) / 60) % s.rotate.length] : null;
+const srcOf = (s, m) => { const r = partOf(s, m); return (r && r.src) || (s && s.src) || SOURCE; };
+let curSrc = (m => srcOf(slotAt(m), m))(kyivMin());
 
 $('tl').innerHTML = SLOTS.map(s => `<i style="--c:${esc(s.color)};--h:${s.to - s.from}" title="${esc(s.name)}"></i>`).join('');
 $('slots').innerHTML = SLOTS.map(s => `
@@ -301,7 +306,9 @@ function renderProg(){
   $('mark').style.left = pos + '%';
   $('markT').textContent = String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(Math.floor(m % 60)).padStart(2, '0');
   $('chip').style.setProperty('--c', cur.color);
-  $('chip').innerHTML = '<i></i>' + esc(cur.name) + ' <span>до ' + hh(cur.to) + '</span>';
+  const part = partOf(cur, m);
+  $('chip').innerHTML = '<i></i>' + esc(cur.name) + (part ? ' · ' + esc(part.label) : '') +
+    ' <span>до ' + hh(part ? Math.floor(m / 60) + 1 : cur.to) + '</span>';
   return cur;
 }
 renderProg();
@@ -495,12 +502,10 @@ $('toggle').addEventListener('click', () => playing ? (stop(), say('')) : start(
 $('vol').addEventListener('input', e => { if (ready) player.setVolume(+e.target.value); });
 loadTracks(curSrc.tracks);
 
-/* щохвилини оновлюємо програму; якщо в нової передачі свій плейлист, перемикаємо ефір */
+/* щопівхвилини оновлюємо програму; коли змінюється плейлист (нова передача чи нова година в rotate), перемикаємо ефір */
 setInterval(async () => {
   const s = renderProg();
-  if (s === curSlot) return;
-  curSlot = s;
-  const src = srcOf(s);
+  const src = srcOf(s, kyivMin());
   if (src === curSrc) return;
   curSrc = src;
   if (!playing){ arm(); return; }
